@@ -141,4 +141,4 @@ The optional inventory MCP server can be opened in MCP Inspector:
 
 ## Product demo
 
-<!-- Add the video link or GitHub-hosted video embed here. -->
+https://github.com/user-attachments/assets/4ddb7dfa-f348-4cb0-8710-83635ef67b71
