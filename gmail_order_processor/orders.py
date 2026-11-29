@@ -79,6 +79,10 @@ class Order(BaseModel):
     updated_at: str
     response_subject: str | None = None
     response_body: str | None = None
+    thread_id: str = ""
+    original_rfc_message_id: str = ""
+    email_sent_at: str | None = None
+    sent_gmail_message_id: str | None = None
     items: list[OrderItem]
 
     @property
@@ -146,7 +150,11 @@ class OrderRepository:
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL,
                     response_subject TEXT,
-                    response_body TEXT
+                    response_body TEXT,
+                    thread_id TEXT NOT NULL DEFAULT '',
+                    original_rfc_message_id TEXT NOT NULL DEFAULT '',
+                    email_sent_at TEXT,
+                    sent_gmail_message_id TEXT
                 );
 
                 CREATE TABLE IF NOT EXISTS order_items (
@@ -181,6 +189,14 @@ class OrderRepository:
                 connection.execute("ALTER TABLE orders ADD COLUMN response_subject TEXT")
             if "response_body" not in columns:
                 connection.execute("ALTER TABLE orders ADD COLUMN response_body TEXT")
+            if "thread_id" not in columns:
+                connection.execute("ALTER TABLE orders ADD COLUMN thread_id TEXT NOT NULL DEFAULT ''")
+            if "original_rfc_message_id" not in columns:
+                connection.execute("ALTER TABLE orders ADD COLUMN original_rfc_message_id TEXT NOT NULL DEFAULT ''")
+            if "email_sent_at" not in columns:
+                connection.execute("ALTER TABLE orders ADD COLUMN email_sent_at TEXT")
+            if "sent_gmail_message_id" not in columns:
+                connection.execute("ALTER TABLE orders ADD COLUMN sent_gmail_message_id TEXT")
             review_columns = {str(row["name"]) for row in connection.execute("PRAGMA table_info(review_cases)").fetchall()}
             if "sent_at" not in review_columns:
                 connection.execute("ALTER TABLE review_cases ADD COLUMN sent_at TEXT")
@@ -250,6 +266,8 @@ class OrderRepository:
         customer_email: str,
         delivery_address: str,
         products: list[OrderItemRequest | dict[str, object]],
+        thread_id: str = "",
+        original_rfc_message_id: str = "",
     ) -> Order:
         """Create a draft, snapshotting current catalog names/prices without reserving stock."""
         self.initialize()
@@ -270,8 +288,8 @@ class OrderRepository:
                     """
                     INSERT INTO orders (
                         gmail_message_id, customer_email, delivery_address, status,
-                        created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?)
+                        created_at, updated_at, thread_id, original_rfc_message_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(gmail_message_id) DO NOTHING
                     """,
                     (
@@ -281,6 +299,8 @@ class OrderRepository:
                         OrderStatus.DRAFT.value,
                         timestamp,
                         timestamp,
+                        thread_id,
+                        original_rfc_message_id,
                     ),
                 )
                 if cursor.rowcount == 0:
@@ -416,6 +436,46 @@ class OrderRepository:
             assert saved is not None
             return saved
 
+    def validate_order_stock(self, order_id: int) -> Order:
+        """Check current draft stock before an external confirmation reply is sent."""
+        self.initialize()
+        with self._connection() as connection:
+            order = self._get_order_on_connection(connection, order_id)
+            if order is None:
+                raise OrderNotFoundError(f"Order not found: {order_id}")
+            if order.status is not OrderStatus.DRAFT:
+                raise InvalidOrderStateError(
+                    f"Cannot confirm an order with status '{order.status.value}'."
+                )
+            for item in order.items:
+                product = connection.execute(
+                    "SELECT stock_quantity FROM products WHERE sku = ? COLLATE NOCASE",
+                    (item.sku,),
+                ).fetchone()
+                if product is None:
+                    raise ProductNotFoundError(f"Product SKU not found: {item.sku}")
+                available = int(product["stock_quantity"])
+                if available < item.quantity:
+                    raise InsufficientStockError(item.sku, item.quantity, available)
+            return order
+
+    def mark_order_reply_sent(self, order_id: int, sent_message_id: str) -> Order:
+        """Record the Gmail message ID after Gmail confirms delivery."""
+        if not sent_message_id.strip():
+            raise ValueError("Sent Gmail message ID is required")
+        self.initialize()
+        with self._connection() as connection:
+            cursor = connection.execute(
+                """UPDATE orders SET email_sent_at = ?, sent_gmail_message_id = ?, updated_at = ?
+                   WHERE id = ? AND status = ?""",
+                (_utc_now(), sent_message_id, _utc_now(), order_id, OrderStatus.DRAFT.value),
+            )
+            if cursor.rowcount != 1:
+                raise InvalidOrderStateError("The order is no longer a draft.")
+            saved = self._get_order_on_connection(connection, order_id)
+            assert saved is not None
+            return saved
+
     def confirm_order(self, order_id: int, *, authorized: bool = False) -> Order:
         """Explicitly confirm a draft and deduct all stock in one transaction."""
         if authorized is not True:
@@ -537,6 +597,13 @@ class OrderRepository:
             ),
             response_body=(
                 str(row["response_body"]) if row["response_body"] is not None else None
+            ),
+            thread_id=str(row["thread_id"] or ""),
+            original_rfc_message_id=str(row["original_rfc_message_id"] or ""),
+            email_sent_at=(str(row["email_sent_at"]) if row["email_sent_at"] else None),
+            sent_gmail_message_id=(
+                str(row["sent_gmail_message_id"])
+                if row["sent_gmail_message_id"] else None
             ),
             items=[
                 OrderItem(

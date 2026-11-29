@@ -71,11 +71,15 @@ h1, h2, h3, p { margin-top: 0; }
 .workflow-notice p { margin: 0; font-size: 11px; line-height: 1.6; }
 .workflow-notice strong { color: #51432c; }
 .list-toolbar { display: flex; justify-content: space-between; align-items: center; margin: 39px 0 15px; }
-.list-toolbar > div { display: flex; align-items: baseline; gap: 10px; }
+.list-heading { display: grid; gap: 4px; }
+.list-heading-title { display: flex; align-items: baseline; gap: 10px; }
 .list-toolbar h2 { margin: 0; font: 700 20px 'Manrope', sans-serif; letter-spacing: -.03em; }
 .result-count { color: #89928a; font-size: 10px; }
 .filter-control { display: flex; align-items: center; gap: 9px; color: #7c867e; font-size: 11px; }
-.filter-control select { padding: 8px 28px 8px 10px; border: 1px solid #dfe0d6; border-radius: 6px; background: #fbfaf6; color: #36463d; font-size: 11px; }
+.filter-options { display: flex; flex-wrap: wrap; gap: 5px; }
+.filter-option { min-height: 32px; padding: 0 10px; border: 1px solid #dfe0d6; border-radius: 6px; background: #fbfaf6; color: #536258; font-size: 10px; white-space: nowrap; }
+.filter-option:hover { border-color: #aabdaf; color: var(--green-dark); }
+.filter-option.active { border-color: var(--green); background: var(--green); color: white; }
 .orders-list { display: grid; gap: 15px; }
 .order-card { overflow: hidden; border: 1px solid #e2e3da; border-radius: 11px; background: var(--paper); box-shadow: 0 4px 15px #263b2910; }
 .review-block { margin: 0 0 19px; }
@@ -84,6 +88,26 @@ h1, h2, h3, p { margin-top: 0; }
 .review-block p { margin: 0; color: #58665c; font-size: 11px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-block pre { max-height: 260px; overflow: auto; margin: 0; padding: 12px; border: 1px solid #e9e9e1; border-radius: 6px; background: #f7f7f1; color: #58665c; font: 10px/1.6 'DM Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-block > strong { display: block; margin-bottom: 7px; font-size: 11px; }
+.extracted-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.extracted-field { min-width: 0; padding: 12px 14px; border: 1px solid #e9e9e1; border-radius: 7px; background: #f8f8f3; }
+.extracted-field > span { display: block; margin-bottom: 7px; color: #89928a; font: 9px 'DM Mono', monospace; letter-spacing: .04em; text-transform: uppercase; }
+.extracted-value { color: #36463d !important; font-size: 11px !important; }
+.extracted-products, .missing-field ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.extracted-products li { display: grid; gap: 3px; color: #58665c; font-size: 10px; }
+.extracted-products strong { color: #36463d; font-size: 11px; }
+.extracted-products span { color: #77827b; }
+.missing-field { border-color: #ecdcc6; background: #faf3e8; }
+.missing-field li { color: #81652e; font-size: 10px; }
+.inventory-results { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.inventory-result { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 11px 13px; border: 1px solid #e9e9e1; border-radius: 7px; background: #f8f8f3; }
+.inventory-result > div:first-child { min-width: 0; }
+.inventory-result > div:first-child strong { display: block; color: #36463d; font-size: 11px; }
+.inventory-result p { margin-top: 4px; color: #77827b; font-size: 10px; }
+.inventory-sku { display: inline-block; margin-top: 4px; color: #89928a; font: 9px 'DM Mono', monospace; }
+.inventory-result-meta { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 6px 10px; color: #77827b; font-size: 9px; }
+.inventory-status { padding: 4px 7px; border-radius: 12px; background: #eee; color: #59645b; font-size: 9px; white-space: nowrap; }
+.inventory-status.available { background: #e3f0e6; color: #34744b; }
+.inventory-status.insufficient_stock, .inventory-status.not_found, .inventory-status.ambiguous, .inventory-status.variant_review, .inventory-status.missing_quantity { background: #f7efda; color: #8f6b24; }
 .recipient-line, .reply-subject-line { margin: 0 0 8px !important; color: #536258 !important; }
 .reply-editor { display: block; width: 100%; min-height: 190px; resize: vertical; padding: 13px 14px; border: 1px solid #dfe2d8; border-radius: 7px; background: #fffefa; color: #46554b; font-family: inherit; font-size: 11px; line-height: 1.75; outline: none; }
 .reply-editor:focus { border-color: var(--green); box-shadow: 0 0 0 3px #246b5018; }
@@ -120,7 +144,9 @@ h1, h2, h3, p { margin-top: 0; }
 .delivery-box p { margin: 3px 0 0; color: #3c4a41; font-size: 11px; }
 .response-section { padding-top: 17px; border-top: 1px solid var(--line); }
 .ai-badge { margin-left: auto; padding: 4px 7px; border: 1px solid #e1e7da; border-radius: 4px; color: #648265; font: 9px 'DM Mono', monospace; letter-spacing: .05em; }
+.ai-badge.sent-badge { border-color: #cde1ce; background: #edf5ed; color: #396846; }
 .reply-preview { padding: 14px 16px; border: 1px solid #e3e5dc; border-radius: 7px; background: #fffefa; }
+.order-reply-editor { display: grid; gap: 12px; }
 .reply-subject { display: flex; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #efefe8; color: #36483d; font-size: 11px; font-weight: 600; }
 .reply-subject span { color: #a0a69d; font: 9px 'DM Mono', monospace; }
 .reply-preview > p { margin: 12px 0 0; color: #58665c; font-size: 11px; line-height: 1.75; white-space: pre-wrap; }
@@ -156,8 +182,14 @@ h1, h2, h3, p { margin-top: 0; }
   .page-intro { align-items: start; flex-direction: column; gap: 20px; }
   .summary-card { width: 100%; margin: 0; }
   .list-toolbar { margin-top: 30px; }
+  .list-toolbar { align-items: start; flex-direction: column; gap: 12px; }
+  .filter-control { align-items: start; flex-direction: column; }
+  .filter-options { gap: 6px; }
   .order-header { padding: 16px; }
   .order-section { padding: 17px 16px; }
+  .extracted-summary { grid-template-columns: 1fr; }
+  .inventory-result { align-items: start; flex-direction: column; }
+  .inventory-result-meta { justify-content: start; }
   .item-row { grid-template-columns: 1fr 42px 72px; gap: 7px; }
   .item-row > div { gap: 4px 8px; }
   .order-actions { align-items: stretch; flex-direction: column; padding: 13px 16px; }

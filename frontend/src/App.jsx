@@ -31,6 +31,81 @@ function recipientFromSender(sender) {
   return sender.match(/<([^>]+)>/)?.[1] || sender;
 }
 
+function ExtractedDetails({ extraction }) {
+  const products = extraction.products || [];
+  const variants = (product) => Object.entries(product.variants || {})
+    .filter(([, value]) => value)
+    .map(([name, value]) => `${name}: ${value}`)
+    .join(' · ');
+
+  return (
+    <div className="review-block">
+      <h3>Extracted details</h3>
+      <div className="extracted-summary">
+        <div className="extracted-field">
+          <span>Requested items</span>
+          {products.length ? (
+            <ul className="extracted-products">
+              {products.map((product, index) => (
+                <li key={`${product.name}-${index}`}>
+                  <strong>{product.name}</strong>
+                  <span>{product.quantity ? `Quantity: ${product.quantity}` : 'Quantity not provided'}</span>
+                  {variants(product) && <span>{variants(product)}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="extracted-value">No product identified</p>}
+        </div>
+        <div className="extracted-field">
+          <span>Delivery address</span>
+          <p className="extracted-value">{extraction.delivery_address || 'Not provided'}</p>
+        </div>
+        {extraction.delivery_date && <div className="extracted-field">
+          <span>Requested delivery date</span>
+          <p className="extracted-value">{extraction.delivery_date}</p>
+        </div>}
+        {extraction.missing_information?.length > 0 && <div className="extracted-field missing-field">
+          <span>Still needed</span>
+          <ul>{extraction.missing_information.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
+        </div>}
+      </div>
+    </div>
+  );
+}
+
+function InventoryDetails({ items }) {
+  const statusLabels = {
+    available: 'Available',
+    insufficient_stock: 'Not enough stock',
+    not_found: 'Not in catalog',
+    ambiguous: 'Needs product match',
+    variant_review: 'Check variant',
+    missing_quantity: 'Quantity needed',
+  };
+
+  return (
+    <div className="review-block">
+      <h3>Inventory check</h3>
+      <ul className="inventory-results">
+        {items.map((item, index) => (
+          <li className="inventory-result" key={`${item.requested_name}-${index}`}>
+            <div>
+              <strong>{item.product_name || item.requested_name}</strong>
+              {item.sku && <span className="inventory-sku">{item.sku}</span>}
+              {item.note && <p>{item.note}</p>}
+            </div>
+            <div className="inventory-result-meta">
+              {item.quantity > 0 && <span>Requested: {item.quantity}</span>}
+              {item.available_quantity != null && <span>In stock: {item.available_quantity}</span>}
+              <span className={`inventory-status ${item.status}`}>{statusLabels[item.status] || item.status.replaceAll('_', ' ')}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Login({ onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -94,7 +169,7 @@ function Login({ onLogin }) {
         <div className="aside-orbit orbit-two" />
         <p className="eyebrow">A HUMAN IN THE LOOP</p>
         <h2>Thoughtful automation.<br />Your final say.</h2>
-        <p>Orders remain drafts until you approve them. AI-written replies are for review only and are never sent here.</p>
+        <p>Orders remain drafts until you approve or reject them. Review the customer message before either action sends it.</p>
         <div className="aside-step"><span>01</span> Review product and delivery details</div>
         <div className="aside-step"><span>02</span> Read the suggested customer reply</div>
         <div className="aside-step"><span>03</span> Approve or reject the order</div>
@@ -103,17 +178,18 @@ function Login({ onLogin }) {
   );
 }
 
-function OrderCard({ order, onAction, pending }) {
+function OrderCard({ order, onAction, pending, replyEdits, setReplyEdits }) {
   const total = useMemo(
     () => order.items.reduce((sum, item) => sum + item.quantity * item.unit_price_euros, 0),
     [order.items],
   );
+  const replyBody = replyEdits[order.id] ?? order.response_body ?? '';
 
   function confirmAction(action) {
     const prompt = action === 'approve'
-      ? 'Approve this order? Stock will be checked again and deducted.'
-      : 'Reject this draft order?';
-    if (window.confirm(prompt)) onAction(order.id, action);
+      ? 'Approve this order and send the message above? Stock will be checked again and deducted.'
+      : 'Reject this order and send the message above?';
+    if (window.confirm(prompt)) onAction(order.id, action, replyBody);
   }
 
   return (
@@ -161,10 +237,22 @@ function OrderCard({ order, onAction, pending }) {
       <section className="order-section response-section">
         <div className="section-heading">
           <span className="section-index">02</span>
-          <h3>Suggested customer reply</h3>
-          <span className="ai-badge">AI DRAFT</span>
+          <h3>{order.email_sent_at ? 'Sent email' : order.status === 'draft' ? 'Customer email' : 'Suggested customer reply'}</h3>
+          <span className={`ai-badge${order.email_sent_at ? ' sent-badge' : ''}`}>{order.email_sent_at ? 'SENT' : order.status === 'draft' ? 'EDIT BEFORE SEND' : 'NOT SENT'}</span>
         </div>
-        {order.response_body ? (
+        {order.status === 'draft' && !order.email_sent_at ? (
+          <div className="order-reply-editor">
+            {order.response_subject && <div className="reply-subject"><span>SUBJECT</span>{order.response_subject}</div>}
+            <textarea
+              className="reply-editor"
+              value={replyBody}
+              onChange={(event) => setReplyEdits((edits) => ({ ...edits, [order.id]: event.target.value }))}
+              aria-label={`Message to ${order.customer_email}`}
+              placeholder="Write a message to the customer…"
+            />
+            <p className="reply-disclaimer">This message is sent when you approve or reject the order.</p>
+          </div>
+        ) : order.response_body ? (
           <div className="reply-preview">
             <div className="reply-subject"><span>SUBJECT</span>{order.response_subject}</div>
             <p>{order.response_body}</p>
@@ -172,26 +260,27 @@ function OrderCard({ order, onAction, pending }) {
         ) : (
           <div className="alert warning">No reply draft is saved for this order.</div>
         )}
-        <p className="reply-disclaimer">This reply is a draft. Approving the order does not send it.</p>
+        {order.email_sent_at && <p className="sent-indicator">Sent {new Date(order.email_sent_at).toLocaleString()}</p>}
+        {order.status !== 'draft' && !order.email_sent_at && <p className="reply-disclaimer">No sent email was recorded for this order.</p>}
       </section>
 
       {order.status === 'draft' && (
         <footer className="order-actions">
-          <p>Approval rechecks stock and deducts it. Rejection closes this draft.</p>
+          <p>Approve or reject sends the message above. Approval also rechecks and deducts stock.</p>
           <div className="action-buttons">
             <button
               className="button quiet-danger"
-              disabled={pending}
+              disabled={pending || !replyBody.trim()}
               onClick={() => confirmAction('reject')}
             >
               Reject
             </button>
             <button
               className="button primary"
-              disabled={pending || !order.response_body}
+              disabled={pending || !replyBody.trim()}
               onClick={() => confirmAction('approve')}
             >
-              {pending ? 'Working…' : !order.response_body ? 'Waiting for reply draft' : 'Approve order'} <span aria-hidden="true">→</span>
+              {pending ? 'Working…' : 'Approve order'} <span aria-hidden="true">→</span>
             </button>
           </div>
         </footer>
@@ -232,15 +321,17 @@ function Dashboard({ token, ownerEmail, onLogout }) {
 
   useEffect(() => { loadOrders(); }, [filter, token]);
 
-  async function takeAction(orderId, action) {
+  async function takeAction(orderId, action, body) {
     setPendingId(orderId);
     setError('');
     setNotice('');
     try {
-      await api(`/api/orders/${orderId}/${action}`, { method: 'POST', token });
+      await api(`/api/orders/${orderId}/${action}`, {
+        method: 'POST', token, body: JSON.stringify({ body }),
+      });
       setNotice(action === 'approve'
-        ? `Order #${orderId} approved. Stock was updated; no email was sent.`
-        : `Order #${orderId} rejected.`);
+        ? `Order #${orderId} approved. Stock was updated and the email was sent.`
+        : `Order #${orderId} rejected and the email was sent.`);
       await loadOrders();
     } catch (err) {
       if (err.authExpired) onLogout();
@@ -294,19 +385,36 @@ function Dashboard({ token, ownerEmail, onLogout }) {
           <div className="summary-card"><span className="summary-icon">◎</span><div><strong>{drafts}</strong><span>drafts to review</span></div></div>
         </section>
 
-        <div className="workflow-notice"><span>!</span><p><strong>Nothing is sent automatically.</strong> Orders are confirmed only when approved. Human review replies are sent only after you edit and click Send.</p></div>
+        <div className="workflow-notice"><span>!</span><p><strong>Your action sends the message.</strong> Approving or rejecting a draft order sends its edited message. Human review replies are sent only after you edit and click Send.</p></div>
 
         <div className="list-toolbar">
-          <div><h2>{filter === 'review' ? 'Human review queue' : 'Orders'}</h2><span className="result-count">{shownCount} shown</span></div>
-          <label className="filter-control">Show
-            <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-              <option value="draft">Drafts</option>
-              <option value="review">Human review</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="cancelled">Rejected</option>
-              <option value="all">All orders</option>
-            </select>
-          </label>
+          <div className="list-heading">
+            <div className="list-heading-title">
+              <h2>{filter === 'review' ? 'Human review queue' : filter === 'all' ? 'All orders' : filter === 'draft' ? 'Draft orders' : filter === 'confirmed' ? 'Confirmed orders' : 'Rejected orders'}</h2>
+              <span className="result-count">{shownCount} shown</span>
+            </div>
+          </div>
+          <nav className="filter-control" aria-label="Show">
+            <span>Show</span>
+            <div className="filter-options">
+              {[
+                ['draft', 'Draft orders'],
+                ['review', 'Human review'],
+                ['confirmed', 'Confirmed orders'],
+                ['cancelled', 'Rejected orders'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`filter-option${filter === value ? ' active' : ''}`}
+                  aria-pressed={filter === value}
+                  onClick={() => setFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </nav>
         </div>
 
         {notice && <p className="alert success">{notice}</p>}
@@ -323,10 +431,10 @@ function Dashboard({ token, ownerEmail, onLogout }) {
                 </header>
                 <section className="order-section"><div className="review-block"><h3>Original email</h3><p>{item.email_body || '(empty message)'}</p></div>
                   {item.rationale && <div className="review-block"><h3>AI reasoning</h3><p>{item.rationale}</p></div>}
-                  {item.extraction && <div className="review-block"><h3>Extracted details</h3><pre>{JSON.stringify(item.extraction, null, 2)}</pre></div>}
-                  {item.inventory?.length > 0 && <div className="review-block"><h3>Inventory check</h3><pre>{JSON.stringify(item.inventory, null, 2)}</pre></div>}
+                  {item.extraction && <ExtractedDetails extraction={item.extraction} />}
+                  {item.inventory?.length > 0 && <InventoryDetails items={item.inventory} />}
                   {item.error && <p className="alert warning">{item.error}</p>}
-                  {item.reply_body && <div className="review-block"><h3>Reply draft</h3><p className="recipient-line"><strong>To:</strong> {recipientFromSender(item.sender)}</p>{item.reply_subject && <p className="reply-subject-line"><strong>Subject:</strong> {item.reply_subject}</p>}<textarea className="reply-editor" aria-label={`Reply to ${item.sender}`} disabled={Boolean(item.sent_at)} value={replyEdits[item.message_id] ?? item.reply_body} onChange={(event) => setReplyEdits((edits) => ({ ...edits, [item.message_id]: event.target.value }))} />{item.sent_at ? <p className="sent-indicator">Sent {new Date(item.sent_at).toLocaleString()}</p> : <div className="send-row"><p>Review the recipient and text. Sending emails the customer.</p><button className="button primary" disabled={pendingId === item.message_id || !(replyEdits[item.message_id] ?? item.reply_body).trim()} onClick={() => sendReply(item)}>{pendingId === item.message_id ? 'Sending…' : 'Send reply →'}</button></div>}</div>}
+                  <div className="review-block"><h3>{item.reply_body ? 'Reply draft' : 'Write a reply'}</h3><p className="recipient-line"><strong>To:</strong> {recipientFromSender(item.sender)}</p>{item.reply_subject && <p className="reply-subject-line"><strong>Subject:</strong> {item.reply_subject}</p>}<textarea className="reply-editor" aria-label={`Reply to ${item.sender}`} placeholder="Write a reply to this customer…" disabled={Boolean(item.sent_at)} value={replyEdits[item.message_id] ?? item.reply_body ?? ''} onChange={(event) => setReplyEdits((edits) => ({ ...edits, [item.message_id]: event.target.value }))} />{item.sent_at ? <p className="sent-indicator">Sent {new Date(item.sent_at).toLocaleString()}</p> : <div className="send-row"><p>Review the recipient and text. Sending emails the customer.</p><button className="button primary" disabled={pendingId === item.message_id || !(replyEdits[item.message_id] ?? item.reply_body ?? '').trim()} onClick={() => sendReply(item)}>{pendingId === item.message_id ? 'Sending…' : 'Send reply →'}</button></div>}</div>
                 </section>
               </article>
             ))}
@@ -334,7 +442,7 @@ function Dashboard({ token, ownerEmail, onLogout }) {
         ) : orders.length ? (
           <div className="orders-list">
             {orders.map((order) => (
-              <OrderCard key={order.id} order={order} pending={pendingId === order.id} onAction={takeAction} />
+              <OrderCard key={order.id} order={order} pending={pendingId === order.id} onAction={takeAction} replyEdits={replyEdits} setReplyEdits={setReplyEdits} />
             ))}
           </div>
         ) : (

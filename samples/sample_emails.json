@@ -1,149 +1,98 @@
 [
-    {
-    "id": "email_001",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "New order - chairs and desks",
-    "body": "I would like to order 2 Casa Round Dining Tables delivered to Via Roma 10, Rome.",
-    "expected_category": "new_order"
-  },
   {
-    "id": "email_001",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "New order - chairs and desks",
-    "body": "I would like to order 2 Casa Round Dining Tables delivered to Via Roma 10, Rome.",
-    "expected_category": "new_order"
-  },
-  {
-    "id": "email_002",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Blue sofas for our waiting room",
-    "body": "Can you send us 2 blue sofas? We need delivery to Milan by November 12.",
-    "expected_category": "new_order"
-  },
-  {
-    "id": "email_03",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Refund",
-    "body": "I want a refund bro!",
-    "expected_category": "cancellation"
-  },
-  {
-    "id": "email_004",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Need 15 tables",
-    "body": "We would like to purchase fifteen folding tables, preferably white. Is that possible?",
-    "expected_category": "new_order"
-  },
-  {
-    "id": "email_005",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Repeat our last order",
-    "body": "Please repeat our last order of stools, same quantities as before.",
-    "expected_category": "new_order"
-  },
-  {
-    "id": "email_006",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Chairs if in stock",
-    "body": "If you have 20 green dining chairs available, I would like to order them. Otherwise, please contact me first.",
-    "expected_category": "new_order"
-  },
-  {
-    "id": "email_007",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Urgent delivery request",
-    "body": "Please arrange 4 oak bookshelves for delivery to Florence next week.",
-    "expected_category": "new_order"
-  },
-  {
-    "id": "email_008",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Quote for meeting room",
-    "body": "How much would 8 conference chairs and a large table cost? We are comparing suppliers.",
+    "id": "demo_review_inquiry_001",
+    "from": "Giulia Bianchi <giulia.bianchi@example.com>",
+    "subject": "Question about the adjustable desk",
+    "date": "2026-11-20T09:15:00+01:00",
+    "body": "Hello, I'm looking at the Arco Height Adjustable Desk for my home office. Could you tell me its dimensions and whether the height settings are saved between uses? I'm still comparing options and haven't decided to buy yet.",
     "expected_category": "product_inquiry"
   },
   {
-    "id": "email_009",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Are these desks adjustable?",
-    "body": "Do you sell height-adjustable desks? What are the dimensions?",
+    "id": "demo_review_inquiry_002",
+    "from": "Marco Conti <marco.conti@example.com>",
+    "subject": "Fabric and colors for the Cloud sofa",
+    "date": "2026-11-20T10:30:00+01:00",
+    "body": "Hi, I'm interested in the Cloud Two Seat Sofa. What colors and upholstery fabrics do you offer? I would like to see the options before deciding whether to order.",
     "expected_category": "product_inquiry"
   },
   {
-    "id": "email_010",
-    "from": "claudio.vigliarolo.fin@gmail.com",
-    "subject": "Sofa fabric options",
-    "body": "Could you tell me whether your sofas come in velvet and what colors are available?",
-    "expected_category": "product_inquiry"
-  },
-  {
-    "id": "email_011",
-    "from": "claviglia54@gmail.com",
-    "subject": "Bulk discount",
-    "body": "Do you offer discounts on orders of 100 chairs? I have not decided yet.",
-    "expected_category": "product_inquiry"
-  },
-  {
-    "id": "email_012",
-    "from": "claviglia54@gmail.com",
-    "subject": "Cancel order 8742",
-    "body": "Please cancel order #8742. We no longer need the desks.",
+    "id": "demo_review_cancel_001",
+    "from": "Elena Rossi <elena.rossi@example.com>",
+    "subject": "Please cancel my chair order",
+    "date": "2026-11-20T11:05:00+01:00",
+    "body": "Hello, I need to cancel the order for four Nordic Oak Dining Chairs that I placed yesterday. Please let me know once the cancellation has been reviewed.",
     "expected_category": "cancellation"
   },
   {
-    "id": "email_013",
-    "from": "claviglia54@gmail.com",
-    "subject": "Stop shipment",
-    "body": "I need to cancel the 5 chairs I ordered yesterday. Can you stop shipment?",
+    "id": "demo_review_cancel_002",
+    "from": "Paolo Greco <paolo.greco@example.com>",
+    "subject": "Change of plans for the desks",
+    "date": "2026-11-20T12:20:00+01:00",
+    "body": "Good afternoon, our office move has been postponed. Please cancel the two Forma Oak Writing Desks from our existing order. I don't have the order number to hand, but this is the same email address I used when ordering.",
     "expected_category": "cancellation"
   },
   {
-    "id": "email_014",
-    "from": "claviglia54@gmail.com",
-    "subject": "Re: order 2201",
-    "body": "Actually, please cancel my previous order #2201 rather than changing the delivery date.",
-    "expected_category": "cancellation"
-  },
-  {
-    "id": "email_015",
-    "from": "customer15@example.com",
-    "subject": "Team lunch on Friday",
-    "body": "Hi team, are we still meeting for lunch at 1 PM on Friday?",
-    "expected_category": "unrelated"
-  },
-  {
-    "id": "email_016",
-    "from": "customer16@example.com",
-    "subject": "Monthly marketing newsletter",
-    "body": "This month: five tips to improve your social media engagement. Subscribe for more.",
-    "expected_category": "unrelated"
-  },
-  {
-    "id": "email_017",
-    "from": "customer17@example.com",
-    "subject": "Invoice from internet provider",
-    "body": "Your broadband service invoice for October is ready to download.",
-    "expected_category": "unrelated"
-  },
-  {
-    "id": "email_018",
-    "from": "customer18@example.com",
-    "subject": "You won a prize!",
-    "body": "Congratulations! Click here to claim your free vacation voucher.",
-    "expected_category": "unrelated"
-  },
-  {
-    "id": "email_019",
-    "from": "customer19@example.com",
-    "subject": "Regarding the chairs",
-    "body": "Hi, I spoke to someone yesterday about the chairs. Can we go ahead with that?",
+    "id": "demo_review_uncertain_001",
+    "from": "Sara Neri <sara.neri@example.com>",
+    "subject": "About the chairs we discussed",
+    "date": "2026-11-20T13:40:00+01:00",
+    "body": "Hi, thanks for speaking with me yesterday about the chairs. That option could work for our new office. Could you take care of it as discussed? I don't remember which model or quantity we settled on.",
     "expected_category": "uncertain"
   },
   {
-    "id": "email_020",
-    "from": "customer20@example.com",
-    "subject": "Order or just information?",
-    "body": "We might need some desks soon. Could you hold a few for us? I will confirm quantities later.",
-    "expected_category": "uncertain"
+    "id": "demo_unrelated_001",
+    "from": "Luca Moretti <luca.moretti@example.com>",
+    "subject": "Friday team lunch",
+    "date": "2026-11-20T14:10:00+01:00",
+    "body": "Hi everyone, are we still meeting at Trattoria Roma at 1 pm this Friday? Please let me know so I can book a table.",
+    "expected_category": "unrelated"
+  },
+  {
+    "id": "demo_unrelated_002",
+    "from": "Newsletter Desk <news@example.com>",
+    "subject": "This week's marketing newsletter",
+    "date": "2026-11-20T15:00:00+01:00",
+    "body": "Welcome to the weekly marketing roundup. This edition covers social media trends, newsletter engagement, and three ways to improve your campaign results. Manage your subscription at any time.",
+    "expected_category": "unrelated"
+  },
+  {
+    "id": "demo_missing_address_001",
+    "from": "Anna Ferri <anna.ferri@example.com>",
+    "subject": "Order for two dining tables",
+    "date": "2026-11-21T08:45:00+01:00",
+    "body": "Hello, I would like to place an order for two Casa Round Dining Tables. Please let me know what delivery address you need from me. Thank you, Anna.",
+    "expected_category": "new_order"
+  },
+  {
+    "id": "demo_missing_quantity_001",
+    "from": "Davide Riva <davide.riva@example.com>",
+    "subject": "Order for Nordic Oak Dining Chairs",
+    "date": "2026-11-21T09:20:00+01:00",
+    "body": "Hi, I'd like to order Nordic Oak Dining Chairs and have them delivered to Via Garibaldi 18, Turin. I haven't decided how many we need yet. Could you help me confirm the quantity before the order is prepared?",
+    "expected_category": "new_order"
+  },
+  {
+    "id": "demo_draft_order_001",
+    "from": "Marta Leone <marta.leone@example.com>",
+    "subject": "Order: four Nordic Oak Dining Chairs",
+    "date": "2026-11-21T10:05:00+01:00",
+    "body": "Hello, please place an order for four Nordic Oak Dining Chairs and deliver them to Via Dante 24, Milan. Thank you, Marta Leone.",
+    "expected_category": "new_order"
+  },
+  {
+    "id": "demo_draft_order_002",
+    "from": "Fabio Serra <fabio.serra@example.com>",
+    "subject": "Order for two Forma writing desks",
+    "date": "2026-11-21T10:40:00+01:00",
+    "body": "Good morning, I would like to order two Forma writing desks. Please deliver them to Corso Italia 51, Bologna. Best, Fabio.",
+    "expected_category": "new_order"
+  },
+  {
+    "id": "demo_draft_order_003",
+    "from": "Chiara De Luca <chiara.deluca@example.com>",
+    "subject": "Order for three Forum Folding Tables",
+    "date": "2026-11-21T11:15:00+01:00",
+    "body": "Hi, please place an order for three Forum Folding Tables and deliver them to Via Napoli 9, Florence. Many thanks, Chiara De Luca.",
+    "expected_category": "new_order"
   }
 ]

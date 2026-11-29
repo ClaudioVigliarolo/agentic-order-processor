@@ -144,7 +144,20 @@ class OrderWorkflow:
         if classification.category is EmailCategory.UNRELATED:
             return WorkflowResult(**base, status=WorkflowStatus.IGNORED)
         if classification.category is EmailCategory.UNCERTAIN:
-            return WorkflowResult(**base, status=WorkflowStatus.HUMAN_REVIEW)
+            return self._draft_reply(
+                base,
+                status=WorkflowStatus.HUMAN_REVIEW,
+                context={
+                    "category": classification.category.value,
+                    "subject": message.subject,
+                    "sender": message.sender,
+                    "email_body": message.body,
+                    "classification_rationale": classification.rationale,
+                    "review_required": True,
+                    "missing_information": [],
+                    "inventory": [],
+                },
+            )
 
         # Product inquiries and cancellations are not new orders. Draft only a
         # neutral acknowledgement and route it for human review.
@@ -233,6 +246,8 @@ class OrderWorkflow:
                 gmail_message_id=message.message_id,
                 customer_email=customer_email,
                 delivery_address=extraction.delivery_address or "",
+                thread_id=message.thread_id,
+                original_rfc_message_id=message.rfc_message_id,
                 products=[
                     OrderItemRequest(sku=item.sku or "", quantity=item.quantity)
                     for item in inventory.items

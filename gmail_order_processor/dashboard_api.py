@@ -65,6 +65,10 @@ class SendReviewReplyRequest(BaseModel):
     body: str = Field(min_length=1, max_length=20000)
 
 
+class OrderActionRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+
+
 def create_app(
     order_repository: OrderRepository | None = None,
     *,
@@ -153,6 +157,29 @@ def create_app(
                 detail="Owner authorization is required.",
             )
         return OwnerIdentity(email=owner, role="owner")
+
+    def send_order_reply(order: Order, body: str) -> None:
+        if order.email_sent_at:
+            return
+        subject = (order.response_subject or "Re: Your order request").strip()
+        try:
+            repository.save_draft_response(order.id, subject=subject, body=body)
+            sent_message_id = mailer.send_message(
+                order.customer_email,
+                subject,
+                body,
+                thread_id=order.thread_id,
+                in_reply_to=order.original_rfc_message_id,
+            )
+            repository.mark_order_reply_sent(order.id, sent_message_id)
+        except GmailAuthenticationError as exc:
+            raise HTTPException(
+                status_code=503, detail=f"Gmail authorization required: {exc}"
+            ) from exc
+        except GmailAPIError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        except (OrderRepositoryError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="Could not prepare the reply.") from exc
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:
@@ -269,17 +296,14 @@ def create_app(
 
     @app.post("/api/orders/{order_id}/approve", response_model=Order)
     async def approve_order(
-        order_id: int, owner: OwnerIdentity = Depends(require_owner)
+        order_id: int,
+        request: OrderActionRequest,
+        owner: OwnerIdentity = Depends(require_owner),
     ) -> Order:
         del owner
         try:
-            draft = repository.get_order(order_id)
-            if draft is None:
-                raise OrderNotFoundError(f"Order not found: {order_id}")
-            if draft.status is OrderStatus.DRAFT and not draft.response_body:
-                raise InvalidOrderStateError(
-                    "This order cannot be approved until its reply draft is saved."
-                )
+            draft = repository.validate_order_stock(order_id)
+            send_order_reply(draft, request.body)
             return repository.confirm_order(order_id, authorized=True)
         except OrderNotFoundError as exc:
             raise HTTPException(status_code=404, detail="Order not found.") from exc
@@ -297,12 +321,16 @@ def create_app(
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except OrderRepositoryError as exc:
             raise HTTPException(status_code=400, detail="Could not approve order.") from exc
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=500, detail="Could not approve order.") from exc
 
     @app.post("/api/orders/{order_id}/reject", response_model=Order)
     async def reject_order(
-        order_id: int, owner: OwnerIdentity = Depends(require_owner)
+        order_id: int,
+        request: OrderActionRequest,
+        owner: OwnerIdentity = Depends(require_owner),
     ) -> Order:
         del owner
         order = repository.get_order(order_id)
@@ -314,11 +342,14 @@ def create_app(
                 detail="Only draft orders can be rejected from the dashboard.",
             )
         try:
+            send_order_reply(order, request.body)
             return repository.cancel_order(order_id, authorized=True)
         except (OrderNotFoundError, InvalidOrderStateError) as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except OrderRepositoryError as exc:
             raise HTTPException(status_code=400, detail="Could not reject order.") from exc
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=500, detail="Could not reject order.") from exc
 

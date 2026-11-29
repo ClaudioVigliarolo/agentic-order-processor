@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from bs4 import BeautifulSoup
-from google.auth.exceptions import GoogleAuthError
+from google.auth.exceptions import GoogleAuthError, RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -163,8 +163,15 @@ class GmailClient:
                 and credentials.refresh_token
                 and credentials.has_scopes(SCOPES)
             ):
-                credentials.refresh(Request())
-            else:
+                try:
+                    credentials.refresh(Request())
+                except RefreshError as exc:
+                    if "invalid_grant" not in str(exc):
+                        raise
+                    # Revoked and expired refresh tokens cannot be repaired by
+                    # retrying. Fall through to a fresh interactive consent flow.
+                    credentials = None
+            if not credentials or not credentials.valid or not credentials.has_scopes(SCOPES):
                 if not self.credentials_file.is_file():
                     raise GmailAuthenticationError(
                         f"OAuth client file not found: {self.credentials_file}. "
