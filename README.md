@@ -1,4 +1,4 @@
-# Gmail Order Processor
+# Agentic Order Processor
 
 Gmail Order Processor turns incoming furniture order emails into structured, reviewable work. It uses AI to classify messages and extract order details, checks requested products against a SQLite catalog, and prepares draft orders and customer replies for an owner to review.
 
